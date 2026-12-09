@@ -15,6 +15,7 @@ const config: Config = {
     setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
     moduleNameMapper: {
         "^@/(.*)$": "<rootDir>/src/$1",
+        "^.+\\.css(\\?raw)?$": "<rootDir>/__tests__/mocks/styleMock.ts",
     },
     testPathIgnorePatterns: ["/node_modules/"],
     testRegex: ".*.(test|spec).(j|t)s[x]?$",
