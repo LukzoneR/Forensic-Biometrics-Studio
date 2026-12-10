@@ -1,10 +1,19 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
 import "@testing-library/jest-dom";
 import * as nodeCrypto from "node:crypto";
+import React from "react";
 
 const nodeGlobal = global as typeof global & {
-    crypto?: typeof nodeCrypto & { randomUUID?: () => string };
+    React?: typeof React;
+    crypto?: typeof nodeCrypto & {
+        randomUUID?: () => string;
+        subtle?: SubtleCrypto;
+    };
 };
+
+if (!nodeGlobal.React) {
+    nodeGlobal.React = React;
+}
 
 if (!nodeGlobal.crypto) {
     // @ts-expect-error Jest/Node may not provide Web Crypto in this environment.
@@ -14,6 +23,13 @@ if (!nodeGlobal.crypto) {
 if (!nodeGlobal.crypto.randomUUID) {
     Object.defineProperty(nodeGlobal.crypto, "randomUUID", {
         value: () => nodeCrypto.randomBytes(16).toString("hex"),
+        configurable: true,
+    });
+}
+
+if (!nodeGlobal.crypto.subtle && nodeCrypto.webcrypto?.subtle) {
+    Object.defineProperty(nodeGlobal.crypto, "subtle", {
+        value: nodeCrypto.webcrypto.subtle,
         configurable: true,
     });
 }
