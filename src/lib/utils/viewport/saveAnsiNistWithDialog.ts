@@ -9,6 +9,8 @@ import { Sprite } from "pixi.js";
 import { RayMarking } from "@/lib/markings/RayMarking";
 import { MARKING_CLASS } from "@/lib/markings/MARKING_CLASS";
 import { MarkingTypesStore } from "@/lib/stores/MarkingTypes/MarkingTypes";
+import { serializeExpertMetadataXml } from "@/lib/ansi-nist-itl/MinutiaeXmlSerializer";
+import { hasExpertMetadataContent } from "@/lib/expert-metadata/expertMetadataService";
 import {
     TYPE_ID_BIFURCATION,
     TYPE_ID_RIDGE_ENDING,
@@ -47,7 +49,8 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         | undefined;
     const base64Image = sprite ? getBase64FromSprite(sprite) : "";
 
-    const { markings } = MarkingsStore(canvasId).state;
+    const { markings, expertMetadata, verificationHistory } =
+        MarkingsStore(canvasId).state;
 
     // We filter for minutiae (RayMarkings) since Type-9 is primarily minutiae
     const minutiae = markings.filter(
@@ -95,6 +98,15 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
 
     const currentDate = new Date().toISOString().split("T")[0];
     const currentDateTime = new Date().toISOString();
+    const expertMetadataXml = hasExpertMetadataContent(
+        expertMetadata,
+        verificationHistory
+    )
+        ? `\n${serializeExpertMetadataXml({
+              metadata: expertMetadata,
+              verificationHistory,
+          })}`
+        : "";
 
     const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
 <itl:NISTBiometricInformationExchangePackage
@@ -116,7 +128,7 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         </biom:ImageReferenceIdentification>
         <biom:FrictionRidgeDetail>
             ${minutiaeXml}
-        </biom:FrictionRidgeDetail>
+        </biom:FrictionRidgeDetail>${expertMetadataXml}
     </itl:PackageMinutiaeRecord>
 
     ${

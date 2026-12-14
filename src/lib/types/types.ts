@@ -13,3 +13,13 @@ export type CanvasUpdaterOptions =
       };
 
 export type ConstType<T> = T extends { [key: string]: infer U } ? U : never;
+
+export type {
+    ConfidenceLevel,
+    ExpertMetadata,
+    ExpertMetadataErrorCode,
+    ExpertMetadataValidationErrors,
+    ExpertMetadataValidationResult,
+    ExpertVerificationData,
+    VerificationHistoryEntry,
+} from "./expertMetadata";

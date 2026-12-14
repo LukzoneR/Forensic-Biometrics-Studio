@@ -16,6 +16,17 @@ import { PointMarking } from "@/lib/markings/PointMarking";
 import { BoundingBoxMarking } from "@/lib/markings/BoundingBoxMarking";
 import { PointsMarkingClass } from "@/lib/markings/PointsMarkingClass";
 import { GlobalStateStore } from "@/lib/stores/GlobalState";
+import {
+    createDefaultExpertMetadata,
+    createVerificationHistoryEntry,
+    sanitizeExpertMetadata,
+    validateExpertMetadata,
+} from "@/lib/expert-metadata/expertMetadataService";
+import {
+    ExpertMetadata,
+    ExpertMetadataValidationResult,
+    VerificationHistoryEntry,
+} from "@/lib/types/expertMetadata";
 import { ActionProduceCallback } from "../immer.helpers";
 import {
     _createMarkingsStore as createStore,
@@ -449,6 +460,151 @@ class StoreClass {
         selectedMarkingLabel: {
             setSelectedMarkingLabel: (label: MarkingClass["label"] | null) =>
                 this.setSelectedMarkingLabel(() => label),
+        },
+        expertMetadata: {
+            update: (
+                patch: Partial<ExpertMetadata>
+            ): ExpertMetadataValidationResult => {
+                const candidate: ExpertMetadata = {
+                    ...this.state.expertMetadata,
+                    ...patch,
+                };
+                const validation = validateExpertMetadata(candidate);
+                if (!validation.isValid) {
+                    return validation;
+                }
+
+                const sanitized = sanitizeExpertMetadata(
+                    candidate,
+                    this.state.expertMetadata
+                );
+                this.state.set(draft => {
+                    draft.expertMetadata = sanitized;
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+
+                return validation;
+            },
+            setAll: (
+                metadata: ExpertMetadata
+            ): ExpertMetadataValidationResult => {
+                const validation = validateExpertMetadata(metadata);
+                if (!validation.isValid) {
+                    return validation;
+                }
+
+                const sanitized = sanitizeExpertMetadata(metadata);
+                this.state.set(draft => {
+                    draft.expertMetadata = sanitized;
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+
+                return validation;
+            },
+            recordVerification: (
+                metadata?: ExpertMetadata
+            ): {
+                validation: ExpertMetadataValidationResult;
+                entry: VerificationHistoryEntry | null;
+            } => {
+                const target = metadata ?? this.state.expertMetadata;
+                const validation = validateExpertMetadata(target, {
+                    requireExpertName: true,
+                });
+                if (!validation.isValid) {
+                    return { validation, entry: null };
+                }
+
+                const sanitized = sanitizeExpertMetadata(target);
+                const entry = createVerificationHistoryEntry(sanitized);
+
+                this.state.set(draft => {
+                    draft.expertMetadata = sanitized;
+                    draft.verificationHistory.unshift(entry);
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+
+                return { validation, entry };
+            },
+            removeHistoryEntry: (entryId: string) => {
+                this.state.set(draft => {
+                    draft.verificationHistory =
+                        draft.verificationHistory.filter(
+                            entry => entry.id !== entryId
+                        );
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+            },
+            clearHistory: () => {
+                this.state.set(draft => {
+                    draft.verificationHistory = [];
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+            },
+            reset: () => {
+                this.state.set(draft => {
+                    draft.expertMetadata = createDefaultExpertMetadata();
+                    draft.verificationHistory = [];
+                    draft.markingsHash = crypto.randomUUID();
+                });
+
+                const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+                const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+                GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+                    leftHash,
+                    rightHash
+                );
+            },
+            loadFromImport: (
+                metadata: ExpertMetadata,
+                verificationHistory: VerificationHistoryEntry[]
+            ) => {
+                const sanitized = sanitizeExpertMetadata(metadata);
+                this.state.set(draft => {
+                    draft.expertMetadata = sanitized;
+                    draft.verificationHistory = verificationHistory.map(
+                        entry => ({
+                            ...entry,
+                            ...sanitizeExpertMetadata(entry),
+                        })
+                    );
+                });
+            },
         },
     };
 }

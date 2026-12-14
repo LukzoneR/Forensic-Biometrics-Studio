@@ -157,6 +157,28 @@ const d: Dictionary = {
     Round: "Round",
     Oval: "Oval",
     "Initializing...": "Initializing...",
+    Expert: "Expert",
+    "Expert metadata": "Expert metadata",
+    "Expert name / ID": "Expert name / ID",
+    "Expert name placeholder": "e.g. Dr. Jane Doe / EXP-042",
+    "Analysis date": "Analysis date",
+    "Confidence level": "Confidence level",
+    "Analysis note": "Note",
+    "Analysis note placeholder":
+        "Enter verification remarks or justification...",
+    "Record verification": "Record verification",
+    "Verification recorded": "Verification entry recorded",
+    "Verification history": "Verification history",
+    "No verification history yet": "No verification entries recorded yet",
+    "Clear history": "Clear history",
+    Reset: "Reset",
+    "Remove entry": "Remove entry",
+    "Expert name is required": "Expert name or identifier is required",
+    "Expert name is too long": "Expert name exceeds maximum length",
+    "Invalid analysis date": "Please enter a valid analysis date",
+    "Confidence level must be between 1 and 5":
+        "Confidence level must be between 1 and 5",
+    "Note is too long": "Note exceeds maximum length",
 };
 
 export default d;
