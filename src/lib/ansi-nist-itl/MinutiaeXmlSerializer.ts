@@ -3,10 +3,17 @@
  * "ANSI/NIST-ITL 1-2011: UPDATE 2015" standard (specifically Type-9 PackageMinutiaeRecord).
  */
 
+import { TraceVerificationData } from "@/lib/expert-metadata";
 import { DeltaMinutia } from "./DeltaMinutia";
 import { CoreMinutia } from "./CoreMinutia";
 import { Minutia } from "./Minutia";
 import { MINUTIA_CLASS, MinutiaBase } from "./MinutiaBase";
+import {
+    deserializeExpertMetadataFromXml,
+    serializeExpertMetadataXml,
+} from "./ExpertMetadataXmlSerializer";
+
+export { deserializeExpertMetadataFromXml, serializeExpertMetadataXml };
 
 /**
  * Serializes a standard minutia point into an ANSI/NIST-ITL `<biom:INCITSMinutia>` structure.
@@ -71,15 +78,18 @@ ${anglesXml}
 
 /**
  * Generates a complete Type-9 PackageMinutiaeRecord XML block from an array of polymorphic minutiae.
- * Automatically filters and groups minutiae into standard INCITS, Core, and Delta representations.
+ * Automatically filters and groups minutiae into standard INCITS, Core, and Delta representations,
+ * and appends optional expert metadata and verification history when provided.
  *
  * @param minutiae - Array of fingerprint minutiae points extending {@link MinutiaBase}.
  * @param idc - Information Designation Character ID to link with the logical record (Field 09.002).
+ * @param verificationData - Optional expert metadata and verification history for the analyzed trace.
  * @returns A formatted XML string containing the Type-9 package record structure.
  */
 export function serializeToType9AnsiRecordXml(
     minutiae: MinutiaBase[],
-    idc: number
+    idc: number,
+    verificationData?: Partial<TraceVerificationData> | null
 ): string {
     const otherMinutiae = minutiae.filter(
         m => m.minutiaClass === MINUTIA_CLASS.OTHER
@@ -99,6 +109,7 @@ export function serializeToType9AnsiRecordXml(
     const deltaXml = deltaMinutiae
         .map(m => serializeDeltaLocation(m))
         .join("\n");
+    const expertMetadataXml = serializeExpertMetadataXml(verificationData);
 
     return `<itl:PackageMinutiaeRecord>
     <biom:RecordCategoryCode>9</biom:RecordCategoryCode>
@@ -110,6 +121,6 @@ export function serializeToType9AnsiRecordXml(
     <biom:INCITSMinutiae>
       <biom:MinutiaeQuantity>${otherMinutiae.length}</biom:MinutiaeQuantity>${otherXml ? `\n${otherXml}` : ""}
     </biom:INCITSMinutiae>
-    ${coreXml ? `${coreXml}` : ""}${deltaXml ? `\n${deltaXml}` : ""}
+    ${coreXml ? `${coreXml}` : ""}${deltaXml ? `\n${deltaXml}` : ""}${expertMetadataXml ? `\n${expertMetadataXml}` : ""}
   </itl:PackageMinutiaeRecord>`;
 }

@@ -157,6 +157,36 @@ const d: Dictionary = {
     Round: "Round",
     Oval: "Oval",
     "Initializing...": "Initializing...",
+    Expert: "Expert",
+    "Expert metadata": "Expert metadata",
+    "Expert identifier": "Expert name / identifier",
+    "Expert identifier placeholder": "e.g. Jane Doe / EXP-001",
+    "Analysis date": "Analysis date",
+    "Confidence level": "Confidence level (1–5)",
+    "Confidence level 1": "Very low",
+    "Confidence level 2": "Low",
+    "Confidence level 3": "Moderate",
+    "Confidence level 4": "High",
+    "Confidence level 5": "Very high",
+    Note: "Note",
+    "Expert note placeholder":
+        "Forensic observations, trace quality, assessment rationale...",
+    "Save verification": "Save verification",
+    "Verification saved": "Verification metadata saved",
+    "Verification history": "Verification history",
+    "No verification history yet":
+        "No verification entries recorded for this trace yet",
+    "Load entry": "Load",
+    "Clear history": "Clear history",
+    "Unsaved draft": "Unsaved changes",
+    Saved: "Saved",
+    "Expert ID is required": "Expert identifier is required",
+    "Expert ID is too long": "Expert identifier is too long",
+    "Analysis date is required": "Analysis date is required",
+    "Analysis date is invalid": "Invalid analysis date format",
+    "Confidence level must be between 1 and 5":
+        "Confidence level must be between 1 and 5",
+    "Note is too long": "Note exceeds maximum length",
 };
 
 export default d;

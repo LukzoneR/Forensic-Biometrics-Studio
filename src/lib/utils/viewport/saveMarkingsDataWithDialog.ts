@@ -25,6 +25,11 @@ import { BoundingBoxMarking } from "@/lib/markings/BoundingBoxMarking";
 import { toast } from "sonner";
 import { GlobalStateStore } from "@/lib/stores/GlobalState";
 import { PointsMarkingClass } from "@/lib/markings/PointsMarkingClass";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
+import {
+    ExpertMetadata,
+    VerificationHistoryEntry,
+} from "@/lib/expert-metadata";
 
 type ImageInfo = {
     name: string | null;
@@ -43,6 +48,8 @@ export type ExportObject = {
         compared_image: ImageInfo | null;
         workingMode: WORKING_MODE;
         types: { id: string; name: string }[];
+        expertMetadata?: ExpertMetadata | null;
+        verificationHistory?: VerificationHistoryEntry[];
     };
     data: {
         markings: {
@@ -91,6 +98,8 @@ async function getData(
 
     const { workingMode } = WorkingModeStore.state;
     const { markings } = MarkingsStore(id).state;
+    const verificationData =
+        ExpertMetadataStore(id).actions.getVerificationData();
 
     const exportObject: ExportObject = {
         metadata: {
@@ -114,6 +123,12 @@ async function getData(
                         )
                 )
                 .map(c => ({ id: c.id, name: c.name })),
+            ...(verificationData.expertMetadata !== null
+                ? { expertMetadata: verificationData.expertMetadata }
+                : {}),
+            ...(verificationData.verificationHistory.length > 0
+                ? { verificationHistory: verificationData.verificationHistory }
+                : {}),
         },
         data: {
             markings: markings.map(m => ({

@@ -4,6 +4,20 @@
  * @see Source PDF: https://github.com/INTERPOL-Innovation-Centre/ANSI-NIST-XML-ITL-Implementation/blob/master/Documentation/NIST%20INTERPOL%20standard%20v6.00.02.pdf
  */
 
+import type {
+    ConfidenceLevel,
+    ExpertMetadata,
+    TraceVerificationData,
+    VerificationHistoryEntry,
+} from "@/lib/expert-metadata";
+
+export type {
+    ConfidenceLevel,
+    ExpertMetadata,
+    TraceVerificationData,
+    VerificationHistoryEntry,
+};
+
 /**
  * Minutia type classification.
  * @see INTERPOL Implementation - Appendix A, Table A.27
@@ -83,4 +97,17 @@ export interface InterpolDeltaMinutiaType {
      * @type {number} Represented in 2-degree increments, limiting the value range to [0, 179].
      */
     thirdAngle?: number;
+}
+
+/**
+ * Extended Type-9 biometric record payload combining minutiae coordinates with optional
+ * expert verification metadata and verification history.
+ */
+export interface AnsiNistType9RecordData {
+    /** Information Designation Character (Field 09.002). */
+    idc: number;
+    /** Optional expert metadata for the analyzed biometric trace. */
+    expertMetadata?: ExpertMetadata | null;
+    /** Optional chronological verification history entries for the trace. */
+    verificationHistory?: VerificationHistoryEntry[];
 }

@@ -257,6 +257,10 @@ tr[data-state="selected"] button {
         border: 1px solid hsl(var(--glass-border));
     }
 
+    [class*="dark"] {
+        color-scheme: dark;
+    }
+
     [class*="dark"] img.logo {
         filter: invert(1);
     }

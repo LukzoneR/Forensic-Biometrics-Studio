@@ -9,6 +9,12 @@ import { Sprite } from "pixi.js";
 import { RayMarking } from "@/lib/markings/RayMarking";
 import { MARKING_CLASS } from "@/lib/markings/MARKING_CLASS";
 import { MarkingTypesStore } from "@/lib/stores/MarkingTypes/MarkingTypes";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
+import { TraceVerificationData } from "@/lib/expert-metadata";
+import {
+    FBS_METADATA_NAMESPACE,
+    serializeExpertMetadataXml,
+} from "@/lib/ansi-nist-itl/ExpertMetadataXmlSerializer";
 import {
     TYPE_ID_BIFURCATION,
     TYPE_ID_RIDGE_ENDING,
@@ -36,50 +42,46 @@ function getBase64FromSprite(sprite: Sprite): string | null {
     }
 }
 
-export async function saveAnsiNist(filePath: string, viewport: Viewport) {
-    const canvasId = viewport.name as CanvasMetadata["id"] | null;
-    if (canvasId === null) {
-        throw new Error(`Canvas ID not found`);
+export interface BuildAnsiNistXmlParams {
+    minutiae: RayMarking[];
+    base64Image?: string | null;
+    verificationData?: Partial<TraceVerificationData> | null;
+    existingTypes?: { id: string; name: string }[];
+    now?: Date;
+}
+
+function resolveCategoryCode(
+    marking: RayMarking,
+    existingTypes: { id: string; name: string }[]
+): string {
+    if (marking.typeId === TYPE_ID_RIDGE_ENDING) {
+        return "END";
     }
+    if (marking.typeId === TYPE_ID_BIFURCATION) {
+        return "BIF";
+    }
+    const typeInfo = existingTypes.find(type => type.id === marking.typeId);
+    if (!typeInfo) return "UNK";
 
-    const sprite = viewport.children.find(x => x instanceof Sprite) as
-        | Sprite
-        | undefined;
-    const base64Image = sprite ? getBase64FromSprite(sprite) : "";
+    const name = typeInfo.name.toLowerCase();
+    if (name.includes("end") || name.includes("ending")) return "END";
+    if (name.includes("bif") || name.includes("bifurcation")) return "BIF";
+    return "UNK";
+}
 
-    const { markings } = MarkingsStore(canvasId).state;
-
-    // We filter for minutiae (RayMarkings) since Type-9 is primarily minutiae
-    const minutiae = markings.filter(
-        m => m.markingClass === MARKING_CLASS.RAY
-    ) as RayMarking[];
-
-    const existingTypes = MarkingTypesStore.state.types;
-
+export function buildAnsiNistXml({
+    minutiae,
+    base64Image = "",
+    verificationData,
+    existingTypes = MarkingTypesStore.state.types,
+    now = new Date(),
+}: BuildAnsiNistXmlParams): string {
     const minutiaeXml = minutiae
         .map((m, idx) => {
             // Normalize angle to degrees in range [0, 359]
             let angleDeg = m.angleRad * (180 / Math.PI) + 90;
             angleDeg = ((Math.round(angleDeg) % 360) + 360) % 360;
-
-            let categoryCode = "UNK";
-            if (m.typeId === TYPE_ID_RIDGE_ENDING) {
-                categoryCode = "END";
-            } else if (m.typeId === TYPE_ID_BIFURCATION) {
-                categoryCode = "BIF";
-            } else {
-                const typeInfo = existingTypes.find(t => t.id === m.typeId);
-                if (typeInfo) {
-                    const name = typeInfo.name.toLowerCase();
-                    if (name.includes("end") || name.includes("ending"))
-                        categoryCode = "END";
-                    else if (
-                        name.includes("bif") ||
-                        name.includes("bifurcation")
-                    )
-                        categoryCode = "BIF";
-                }
-            }
+            const categoryCode = resolveCategoryCode(m, existingTypes);
 
             return `
             <biom:MinutiaeFeature>
@@ -93,14 +95,16 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         })
         .join("");
 
-    const currentDate = new Date().toISOString().split("T")[0];
-    const currentDateTime = new Date().toISOString();
+    const expertMetadataXml = serializeExpertMetadataXml(verificationData);
+    const currentDate = now.toISOString().split("T")[0];
+    const currentDateTime = now.toISOString();
 
-    const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+    return `<?xml version="1.0" encoding="UTF-8"?>
 <itl:NISTBiometricInformationExchangePackage
     xmlns:itl="http://biometrics.nist.gov/standard/2011"
     xmlns:biom="http://niem.gov/niem/biometrics/1.0"
-    xmlns:nc="http://niem.gov/niem/niem-core/2.0">
+    xmlns:nc="http://niem.gov/niem/niem-core/2.0"
+    xmlns:fbs="${FBS_METADATA_NAMESPACE}">
     <itl:PackageInformationRecord>
         <biom:RecordCategoryCode>1</biom:RecordCategoryCode>
         <biom:Transaction>
@@ -116,7 +120,7 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         </biom:ImageReferenceIdentification>
         <biom:FrictionRidgeDetail>
             ${minutiaeXml}
-        </biom:FrictionRidgeDetail>
+        </biom:FrictionRidgeDetail>${expertMetadataXml ? `\n${expertMetadataXml}` : ""}
     </itl:PackageMinutiaeRecord>
 
     ${
@@ -135,6 +139,34 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
             : ""
     }
 </itl:NISTBiometricInformationExchangePackage>`;
+}
+
+export async function saveAnsiNist(filePath: string, viewport: Viewport) {
+    const canvasId = viewport.name as CanvasMetadata["id"] | null;
+    if (canvasId === null) {
+        throw new Error(`Canvas ID not found`);
+    }
+
+    const sprite = viewport.children.find(x => x instanceof Sprite) as
+        | Sprite
+        | undefined;
+    const base64Image = sprite ? getBase64FromSprite(sprite) : "";
+
+    const { markings } = MarkingsStore(canvasId).state;
+
+    // We filter for minutiae (RayMarkings) since Type-9 is primarily minutiae
+    const minutiae = markings.filter(
+        m => m.markingClass === MARKING_CLASS.RAY
+    ) as RayMarking[];
+
+    const verificationData =
+        ExpertMetadataStore(canvasId).actions.getVerificationData();
+
+    const xmlContent = buildAnsiNistXml({
+        minutiae,
+        base64Image,
+        verificationData,
+    });
 
     await writeTextFile(filePath, xmlContent);
 }

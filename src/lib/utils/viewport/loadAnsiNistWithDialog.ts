@@ -1,6 +1,8 @@
 import { CanvasMetadata } from "@/components/pixi/canvas/hooks/useCanvasContext";
 import { showErrorDialog } from "@/lib/errors/showErrorDialog";
 import { MarkingsStore } from "@/lib/stores/Markings";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
+import { deserializeExpertMetadataFromXml } from "@/lib/ansi-nist-itl/ExpertMetadataXmlSerializer";
 import {
     open as openFileSelectionDialog,
     message,
@@ -87,7 +89,12 @@ export async function loadAnsiNist(filePath: string, viewport: Viewport) {
         ...Array.from(xmlDoc.getElementsByTagNameNS("*", "INCITSMinutia")),
     ];
 
-    if (minutiaeNodes.length === 0 && !imageLoaded) {
+    const verificationData = deserializeExpertMetadataFromXml(xmlDoc);
+    const hasVerificationData =
+        verificationData.expertMetadata !== null ||
+        verificationData.verificationHistory.length > 0;
+
+    if (minutiaeNodes.length === 0 && !imageLoaded && !hasVerificationData) {
         throw new Error(
             t(
                 "No usable biometric data found in the file (neither supported image nor minutiae).",
@@ -95,6 +102,10 @@ export async function loadAnsiNist(filePath: string, viewport: Viewport) {
             )
         );
     }
+
+    ExpertMetadataStore(canvasId).actions.loadVerificationData(
+        verificationData
+    );
 
     if (minutiaeNodes.length === 0 && imageLoaded) {
         await message(

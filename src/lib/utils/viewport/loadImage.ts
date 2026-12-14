@@ -5,6 +5,7 @@ import {
 } from "@tauri-apps/plugin-dialog";
 import { Viewport } from "pixi-viewport";
 import { MarkingsStore } from "@/lib/stores/Markings";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
 import {
     CanvasMetadata,
     CANVAS_ID,
@@ -93,6 +94,7 @@ export async function loadImage(
         await loadMarkingsData(markingsPath, canvasId);
     } else {
         MarkingsStore(canvasId).actions.markings.reset();
+        ExpertMetadataStore(canvasId).actions.reset();
         MarkingsStore(canvasId).actions.labelGenerator.reset();
         MarkingsStore(
             getOppositeCanvasId(canvasId)
