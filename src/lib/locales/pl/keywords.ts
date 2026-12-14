@@ -157,6 +157,35 @@ const d: Dictionary = {
     Round: "Okrągły",
     Oval: "Owalny",
     "Initializing...": "Inicjalizowanie...",
+    "Expert metadata": "Metadane eksperta",
+    "Expert name / ID": "Imię / identyfikator eksperta",
+    "Expert identifier placeholder": "np. dr Jan Kowalski (EXP-042)",
+    "Analysis date": "Data analizy",
+    "Confidence level": "Poziom pewności",
+    "Confidence level 1": "1 — Bardzo niski",
+    "Confidence level 2": "2 — Niski",
+    "Confidence level 3": "3 — Umiarkowany",
+    "Confidence level 4": "4 — Wysoki",
+    "Confidence level 5": "5 — Bardzo wysoki",
+    "Expert note": "Notatka eksperta",
+    "Expert note placeholder":
+        "Obserwacje, jakość śladu, uzasadnienie weryfikacji...",
+    "Record verification": "Zapisz weryfikację",
+    "Verification recorded": "Zapisano weryfikację",
+    "Verification history": "Historia weryfikacji",
+    "No verifications recorded yet": "Brak zapisanych weryfikacji",
+    "Clear history": "Wyczyść historię",
+    "Remove entry": "Usuń wpis",
+    "Unsaved changes": "Niezapisane",
+    Saved: "Zapisano",
+    "Expert ID is required": "Imię lub identyfikator eksperta jest wymagany",
+    "Expert ID is too long":
+        "Identyfikator eksperta przekracza maksymalną długość",
+    "Analysis date is required": "Data analizy jest wymagana",
+    "Analysis date is invalid": "Wprowadź poprawną datę analizy",
+    "Confidence level must be between 1 and 5":
+        "Poziom pewności musi być liczbą całkowitą od 1 do 5",
+    "Note is too long": "Notatka przekracza maksymalną długość",
 };
 
 export default d;

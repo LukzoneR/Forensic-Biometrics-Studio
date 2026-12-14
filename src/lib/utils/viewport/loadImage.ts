@@ -25,6 +25,7 @@ import { Sprite } from "pixi.js";
 import { GlobalStateStore } from "@/lib/stores/GlobalState";
 import { RotationStore } from "@/lib/stores/Rotation/Rotation";
 import { GlobalHistoryManager } from "@/lib/stores/History/HistoryManager";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
 import { loadSprite } from "./loadSprite";
 
 export async function loadImage(
@@ -93,6 +94,7 @@ export async function loadImage(
         await loadMarkingsData(markingsPath, canvasId);
     } else {
         MarkingsStore(canvasId).actions.markings.reset();
+        ExpertMetadataStore(canvasId).actions.metadata.reset();
         MarkingsStore(canvasId).actions.labelGenerator.reset();
         MarkingsStore(
             getOppositeCanvasId(canvasId)

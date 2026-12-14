@@ -84,3 +84,77 @@ export interface InterpolDeltaMinutiaType {
      */
     thirdAngle?: number;
 }
+
+/**
+ * Forensic expert confidence level represented on a 1 (lowest) to 5 (highest) scale.
+ */
+export type ConfidenceLevel = 1 | 2 | 3 | 4 | 5;
+
+/**
+ * Single historical verification record captured for an analyzed biometric trace.
+ */
+export interface VerificationHistoryEntry {
+    /** Unique identifier of the verification entry. */
+    id: string;
+
+    /** Name or unique identifier of the forensic expert performing the verification. */
+    expertId: string;
+
+    /** Date of the biometric analysis in YYYY-MM-DD format. */
+    analysisDate: string;
+
+    /** Assessed confidence level on a 1-5 scale. */
+    confidenceLevel: ConfidenceLevel;
+
+    /** Forensic note or commentary documenting the verification decision. */
+    note: string;
+
+    /** UTC ISO 8601 timestamp indicating when this verification entry was recorded. */
+    recordedAt: string;
+}
+
+/**
+ * Forensic expert metadata and verification history associated with an analyzed biometric trace.
+ */
+export interface ExpertMetadata {
+    /** Name or unique identifier of the forensic expert. */
+    expertId: string;
+
+    /** Date of analysis in YYYY-MM-DD format. */
+    analysisDate: string;
+
+    /** Confidence level on a 1-5 scale. */
+    confidenceLevel: ConfidenceLevel;
+
+    /** Free-form forensic analysis note. */
+    note: string;
+
+    /** Chronological verification history entries for the analyzed trace. */
+    verificationHistory: VerificationHistoryEntry[];
+}
+
+/**
+ * Editable fields of {@link ExpertMetadata} excluding the verification history list.
+ */
+export type ExpertMetadataFields = Omit<ExpertMetadata, "verificationHistory">;
+
+/**
+ * Structured representation of an ANSI/NIST-ITL Type-9 biometric trace record
+ * extended with optional forensic expert metadata.
+ */
+export interface InterpolBiometricRecord {
+    /** Information Designation Character (Field 09.002). */
+    idc: number;
+
+    /** Standard INCITS minutiae points (Field 09.137). */
+    minutiae: InterpolMinutiaType[];
+
+    /** Optional fingerprint core locations (Field 09.139). */
+    cores?: InterpolCoreMinutiaType[];
+
+    /** Optional fingerprint delta locations (Field 09.140 / 09.141). */
+    deltas?: InterpolDeltaMinutiaType[];
+
+    /** Optional forensic expert metadata and verification history. */
+    expertMetadata?: ExpertMetadata;
+}

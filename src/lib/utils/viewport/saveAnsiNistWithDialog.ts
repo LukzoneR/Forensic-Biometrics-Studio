@@ -1,6 +1,12 @@
 import { CanvasMetadata } from "@/components/pixi/canvas/hooks/useCanvasContext";
 import { showErrorDialog } from "@/lib/errors/showErrorDialog";
 import { MarkingsStore } from "@/lib/stores/Markings";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
+import { ExpertMetadata } from "@/lib/ansi-nist-itl/InterpolMinutiaeTypes";
+import {
+    EXPERT_METADATA_NAMESPACE,
+    serializeExpertMetadataXml,
+} from "@/lib/ansi-nist-itl/MinutiaeXmlSerializer";
 import { save as saveFileSelectionDialog } from "@tauri-apps/plugin-dialog";
 import { t } from "i18next";
 import { Viewport } from "pixi-viewport";
@@ -36,6 +42,67 @@ function getBase64FromSprite(sprite: Sprite): string | null {
     }
 }
 
+export interface BuildAnsiNistPackageOptions {
+    minutiaeXml: string;
+    base64Image?: string | null;
+    expertMetadata?: ExpertMetadata;
+    currentDate?: string;
+    currentDateTime?: string;
+}
+
+export function buildAnsiNistXmlPackage({
+    minutiaeXml,
+    base64Image,
+    expertMetadata,
+    currentDate = new Date().toISOString().split("T")[0],
+    currentDateTime = new Date().toISOString(),
+}: BuildAnsiNistPackageOptions): string {
+    const expertMetadataXml = expertMetadata
+        ? `\n${serializeExpertMetadataXml(expertMetadata)}`
+        : "";
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<itl:NISTBiometricInformationExchangePackage
+    xmlns:itl="http://biometrics.nist.gov/standard/2011"
+    xmlns:biom="http://niem.gov/niem/biometrics/1.0"
+    xmlns:nc="http://niem.gov/niem/niem-core/2.0"
+    xmlns:fbs="${EXPERT_METADATA_NAMESPACE}">
+    <itl:PackageInformationRecord>
+        <biom:RecordCategoryCode>1</biom:RecordCategoryCode>
+        <biom:Transaction>
+            <biom:TransactionDate><nc:Date>${currentDate}</nc:Date></biom:TransactionDate>
+            <biom:TransactionUTCDate><nc:DateTime>${currentDateTime}</nc:DateTime></biom:TransactionUTCDate>
+        </biom:Transaction>
+    </itl:PackageInformationRecord>
+
+    <itl:PackageMinutiaeRecord>
+        <biom:RecordCategoryCode>9</biom:RecordCategoryCode>
+        <biom:ImageReferenceIdentification>
+            <nc:IdentificationID>1</nc:IdentificationID>
+        </biom:ImageReferenceIdentification>
+        <biom:FrictionRidgeDetail>
+            ${minutiaeXml}
+        </biom:FrictionRidgeDetail>${expertMetadataXml}
+    </itl:PackageMinutiaeRecord>
+
+    ${
+        base64Image
+            ? `
+    <itl:PackageLatentFrictionRidgeImageRecord>
+        <biom:RecordCategoryCode>13</biom:RecordCategoryCode>
+        <biom:ImageReferenceIdentification>
+            <nc:IdentificationID>1</nc:IdentificationID>
+        </biom:ImageReferenceIdentification>
+        <biom:FrictionRidgeImage>
+            <nc:BinaryBase64Object>${base64Image}</nc:BinaryBase64Object>
+        </biom:FrictionRidgeImage>
+    </itl:PackageLatentFrictionRidgeImageRecord>
+    `
+            : ""
+    }
+</itl:NISTBiometricInformationExchangePackage>`;
+}
+
 export async function saveAnsiNist(filePath: string, viewport: Viewport) {
     const canvasId = viewport.name as CanvasMetadata["id"] | null;
     if (canvasId === null) {
@@ -48,6 +115,8 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
     const base64Image = sprite ? getBase64FromSprite(sprite) : "";
 
     const { markings } = MarkingsStore(canvasId).state;
+    const expertMetadata =
+        ExpertMetadataStore(canvasId).actions.metadata.getForExport();
 
     // We filter for minutiae (RayMarkings) since Type-9 is primarily minutiae
     const minutiae = markings.filter(
@@ -93,48 +162,11 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         })
         .join("");
 
-    const currentDate = new Date().toISOString().split("T")[0];
-    const currentDateTime = new Date().toISOString();
-
-    const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-<itl:NISTBiometricInformationExchangePackage
-    xmlns:itl="http://biometrics.nist.gov/standard/2011"
-    xmlns:biom="http://niem.gov/niem/biometrics/1.0"
-    xmlns:nc="http://niem.gov/niem/niem-core/2.0">
-    <itl:PackageInformationRecord>
-        <biom:RecordCategoryCode>1</biom:RecordCategoryCode>
-        <biom:Transaction>
-            <biom:TransactionDate><nc:Date>${currentDate}</nc:Date></biom:TransactionDate>
-            <biom:TransactionUTCDate><nc:DateTime>${currentDateTime}</nc:DateTime></biom:TransactionUTCDate>
-        </biom:Transaction>
-    </itl:PackageInformationRecord>
-
-    <itl:PackageMinutiaeRecord>
-        <biom:RecordCategoryCode>9</biom:RecordCategoryCode>
-        <biom:ImageReferenceIdentification>
-            <nc:IdentificationID>1</nc:IdentificationID>
-        </biom:ImageReferenceIdentification>
-        <biom:FrictionRidgeDetail>
-            ${minutiaeXml}
-        </biom:FrictionRidgeDetail>
-    </itl:PackageMinutiaeRecord>
-
-    ${
-        base64Image
-            ? `
-    <itl:PackageLatentFrictionRidgeImageRecord>
-        <biom:RecordCategoryCode>13</biom:RecordCategoryCode>
-        <biom:ImageReferenceIdentification>
-            <nc:IdentificationID>1</nc:IdentificationID>
-        </biom:ImageReferenceIdentification>
-        <biom:FrictionRidgeImage>
-            <nc:BinaryBase64Object>${base64Image}</nc:BinaryBase64Object>
-        </biom:FrictionRidgeImage>
-    </itl:PackageLatentFrictionRidgeImageRecord>
-    `
-            : ""
-    }
-</itl:NISTBiometricInformationExchangePackage>`;
+    const xmlContent = buildAnsiNistXmlPackage({
+        minutiaeXml,
+        base64Image,
+        expertMetadata,
+    });
 
     await writeTextFile(filePath, xmlContent);
 }

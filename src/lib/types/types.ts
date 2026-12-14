@@ -13,3 +13,11 @@ export type CanvasUpdaterOptions =
       };
 
 export type ConstType<T> = T extends { [key: string]: infer U } ? U : never;
+
+export type {
+    ConfidenceLevel,
+    ExpertMetadata,
+    ExpertMetadataFields,
+    InterpolBiometricRecord,
+    VerificationHistoryEntry,
+} from "@/lib/ansi-nist-itl/InterpolMinutiaeTypes";

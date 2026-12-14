@@ -33,6 +33,7 @@ import { TriangleMarking } from "@/lib/markings/TriangleMarking";
 import { PolylineMarking } from "@/lib/markings/PolylineMarking";
 import { FreehandMarking } from "@/lib/markings/FreehandMarking";
 import { Point } from "@/lib/markings/Point";
+import { ExpertMetadataStore } from "@/lib/stores/ExpertMetadata";
 import { ExportObject } from "./saveMarkingsDataWithDialog";
 
 type PointsMarkingConstructor =
@@ -320,6 +321,13 @@ export async function loadMarkingsData(filePath: string, canvasId: CANVAS_ID) {
     MarkingsStore(canvasId).actions.markings.addManyForLoading(
         importedMarkings
     );
+    if (fileContentJson.metadata.expertMetadata) {
+        ExpertMetadataStore(canvasId).actions.metadata.setMetadata(
+            fileContentJson.metadata.expertMetadata
+        );
+    } else {
+        ExpertMetadataStore(canvasId).actions.metadata.reset();
+    }
     MarkingsStore(canvasId).actions.labelGenerator.reset();
     MarkingsStore(oppositeId).actions.labelGenerator.reset();
 }

@@ -5,15 +5,25 @@
  */
 
 import "jest";
-import { serializeToType9AnsiRecordXml } from "../../src/lib/ansi-nist-itl/MinutiaeXmlSerializer";
+import {
+    deserializeExpertMetadataFromXml,
+    deserializeType9AnsiRecordXml,
+    serializeExpertMetadataXml,
+    serializeToType9AnsiRecordXml,
+} from "../../src/lib/ansi-nist-itl/MinutiaeXmlSerializer";
 import { Minutia } from "../../src/lib/ansi-nist-itl/Minutia";
 import { CoreMinutia } from "../../src/lib/ansi-nist-itl/CoreMinutia";
 import { DeltaMinutia } from "../../src/lib/ansi-nist-itl/DeltaMinutia";
-import { MinutiaType } from "../../src/lib/ansi-nist-itl/InterpolMinutiaeTypes";
+import {
+    ExpertMetadata,
+    MinutiaType,
+} from "../../src/lib/ansi-nist-itl/InterpolMinutiaeTypes";
 import { MinutiaBase } from "../../src/lib/ansi-nist-itl/MinutiaBase";
+import { buildAnsiNistXmlPackage } from "../../src/lib/utils/viewport/saveAnsiNistWithDialog";
 
 const CoreLocationTag = "<biom:FingerprintPatternCoreLocation>";
 const DeltaLocationTag = "<biom:FingerprintPatternDeltaLocation>";
+const MOCK_ANALYSIS_DATE = "2026-12-14";
 
 /**
  * Test suite focusing on the black-box validation of the XML serialization pipeline.
@@ -225,5 +235,169 @@ describe("MinutiaeXmlSerializer - serializeToType9AnsiRecordXml", () => {
         expect(xmlResult).toContain("<biom:INCITSMinutia>");
         expect(xmlResult).toContain(CoreLocationTag);
         expect(xmlResult).toContain(DeltaLocationTag);
+    });
+
+    it("should omit ExpertMetadata XML section when expertMetadata is not provided", () => {
+        const xmlResult = serializeToType9AnsiRecordXml([], MOCK_IDC);
+
+        expect(xmlResult).not.toContain("<fbs:ExpertMetadata");
+    });
+
+    it("should serialize expert metadata and verification history into Type-9 XML", () => {
+        const m1 = new Minutia(120, 240, 35, 1, MinutiaType.RidgeEnding, 90);
+        const expertMetadata: ExpertMetadata = {
+            expertId: "Dr. Anna Nowak (EXP-104)",
+            analysisDate: MOCK_ANALYSIS_DATE,
+            confidenceLevel: 5,
+            note: "Clear bifurcation & ending cluster <verified>.",
+            verificationHistory: [
+                {
+                    id: "ver-001",
+                    expertId: "Dr. Anna Nowak (EXP-104)",
+                    analysisDate: "2026-12-13",
+                    confidenceLevel: 4,
+                    note: "Initial examination",
+                    recordedAt: "2026-12-13T10:15:00.000Z",
+                },
+                {
+                    id: "ver-002",
+                    expertId: "Mgr. Piotr Zielinski (EXP-208)",
+                    analysisDate: MOCK_ANALYSIS_DATE,
+                    confidenceLevel: 5,
+                    note: "Second-opinion peer review confirmed",
+                    recordedAt: "2026-12-14T14:30:00.000Z",
+                },
+            ],
+        };
+
+        const xmlResult = serializeToType9AnsiRecordXml(
+            [m1],
+            MOCK_IDC,
+            expertMetadata
+        );
+
+        expect(xmlResult).toContain("<fbs:ExpertMetadata");
+        expect(xmlResult).toContain(
+            "<fbs:ExpertIdentifier>Dr. Anna Nowak (EXP-104)</fbs:ExpertIdentifier>"
+        );
+        expect(xmlResult).toContain(
+            `<fbs:AnalysisDate>${MOCK_ANALYSIS_DATE}</fbs:AnalysisDate>`
+        );
+        expect(xmlResult).toContain(
+            "<fbs:ConfidenceLevel>5</fbs:ConfidenceLevel>"
+        );
+        expect(xmlResult).toContain(
+            "<fbs:Note>Clear bifurcation &amp; ending cluster &lt;verified&gt;.</fbs:Note>"
+        );
+        expect(xmlResult).toContain("<fbs:VerificationHistory>");
+        expect(xmlResult).toContain("<fbs:EntryID>ver-001</fbs:EntryID>");
+        expect(xmlResult).toContain("<fbs:EntryID>ver-002</fbs:EntryID>");
+    });
+});
+
+describe("MinutiaeXmlSerializer - deserialization & backwards compatibility", () => {
+    it("should round-trip Type-9 minutiae, expert metadata, and verification history", () => {
+        const m1 = new Minutia(
+            110,
+            220,
+            45,
+            1,
+            MinutiaType.RidgeBifurcation,
+            85
+        );
+        const core = new CoreMinutia(330, 440, 90);
+        const delta = new DeltaMinutia(550, 660, 15);
+        delta.secondAngle = 70;
+        delta.thirdAngle = 140;
+
+        const expertMetadata: ExpertMetadata = {
+            expertId: 'Jan Kowalski "K&P" <EXP-7>',
+            analysisDate: MOCK_ANALYSIS_DATE,
+            confidenceLevel: 4,
+            note: "Ridge endings & bifurcations verified; quality 'high'.",
+            verificationHistory: [
+                {
+                    id: "hist-1",
+                    expertId: "Jan Kowalski",
+                    analysisDate: MOCK_ANALYSIS_DATE,
+                    confidenceLevel: 4,
+                    note: "Peer verified & signed",
+                    recordedAt: "2026-12-14T18:00:00.000Z",
+                },
+            ],
+        };
+
+        const xml = serializeToType9AnsiRecordXml(
+            [m1, core, delta],
+            3,
+            expertMetadata
+        );
+
+        const parsed = deserializeType9AnsiRecordXml(xml);
+
+        expect(parsed.idc).toBe(3);
+        expect(parsed.minutiae).toHaveLength(3);
+        expect(parsed.expertMetadata).toEqual(expertMetadata);
+    });
+
+    it("should stay backwards-compatible when deserializing legacy XML without ExpertMetadata", () => {
+        const m1 = new Minutia(100, 200, 45, 1, MinutiaType.RidgeEnding, 75);
+        const legacyXml = serializeToType9AnsiRecordXml([m1], 9);
+
+        const parsedRecord = deserializeType9AnsiRecordXml(legacyXml);
+        const parsedMetadata = deserializeExpertMetadataFromXml(legacyXml);
+
+        expect(parsedRecord.idc).toBe(9);
+        expect(parsedRecord.minutiae).toHaveLength(1);
+        expect(parsedRecord.expertMetadata).toBeUndefined();
+        expect(parsedMetadata).toBeNull();
+    });
+
+    it("should round-trip ExpertMetadata inside a full ANSI/NIST XML package", () => {
+        const expertMetadata: ExpertMetadata = {
+            expertId: "EXP-999",
+            analysisDate: MOCK_ANALYSIS_DATE,
+            confidenceLevel: 3,
+            note: "Partial latent print with moderate ridge clarity.",
+            verificationHistory: [],
+        };
+
+        const packageXml = buildAnsiNistXmlPackage({
+            minutiaeXml: "",
+            base64Image: null,
+            expertMetadata,
+            currentDate: MOCK_ANALYSIS_DATE,
+            currentDateTime: "2026-12-14T12:00:00.000Z",
+        });
+
+        const parsed = deserializeExpertMetadataFromXml(packageXml);
+        expect(parsed).toEqual(expertMetadata);
+    });
+
+    it("should normalize malformed confidence levels and missing VerificationHistory on import", () => {
+        const partialXml = `<?xml version="1.0" encoding="UTF-8"?>
+        <itl:NISTBiometricInformationExchangePackage
+            xmlns:itl="http://biometrics.nist.gov/standard/2011"
+            xmlns:fbs="http://biometrics-studio.org/ns/expert-metadata/1.0">
+            <fbs:ExpertMetadata>
+                <fbs:ExpertIdentifier>Legacy Expert</fbs:ExpertIdentifier>
+                <fbs:AnalysisDate>2025-05-10</fbs:AnalysisDate>
+                <fbs:ConfidenceLevel>99</fbs:ConfidenceLevel>
+                <fbs:Note>Clamped confidence test</fbs:Note>
+            </fbs:ExpertMetadata>
+        </itl:NISTBiometricInformationExchangePackage>`;
+
+        const parsed = deserializeExpertMetadataFromXml(partialXml);
+
+        expect(parsed).toEqual({
+            expertId: "Legacy Expert",
+            analysisDate: "2025-05-10",
+            confidenceLevel: 5,
+            note: "Clamped confidence test",
+            verificationHistory: [],
+        });
+
+        const standaloneXml = serializeExpertMetadataXml(parsed!);
+        expect(deserializeExpertMetadataFromXml(standaloneXml)).toEqual(parsed);
     });
 });
