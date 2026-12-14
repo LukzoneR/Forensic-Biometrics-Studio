@@ -3,6 +3,8 @@ import { CanvasMetadata } from "@/components/pixi/canvas/hooks/useCanvasContext"
 import { createWithEqualityFn } from "zustand/traditional";
 // eslint-disable-next-line import/no-cycle
 import { MarkingClass } from "@/lib/markings/MarkingClass";
+import { ExpertMetadata } from "@/lib/types/types";
+import { createDefaultExpertMetadata } from "@/lib/expert-metadata/expertMetadataService";
 import { Immer, produceCallback } from "../immer.helpers";
 
 export type Calibration = {
@@ -16,10 +18,11 @@ type State = {
     selectedMarkingLabel: MarkingClass["label"] | null;
     temporaryMarking: MarkingClass | null;
     calibration: Calibration;
+    expertMetadata: ExpertMetadata;
     set: (callback: (state: State) => void) => void;
 };
 
-const INITIAL_STATE: State = {
+const createInitialState = (): State => ({
     markingsHash: crypto.randomUUID(),
     temporaryMarking: null,
     selectedMarkingLabel: null,
@@ -28,16 +31,17 @@ const INITIAL_STATE: State = {
         pixelsPerUnit: 1,
         unit: "px",
     },
+    expertMetadata: createDefaultExpertMetadata(),
     set: () => {},
-};
+});
 
 const createStore = (id: CanvasMetadata["id"]) =>
     createWithEqualityFn<Immer<State>>()(
         devtools(
             set => ({
-                ...INITIAL_STATE,
+                ...createInitialState(),
                 set: callback => set(produceCallback(callback)),
-                reset: () => set(INITIAL_STATE),
+                reset: () => set(createInitialState()),
             }),
             { name: id }
         )

@@ -10,6 +10,7 @@ import { Viewport } from "pixi-viewport";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { RayMarking } from "@/lib/markings/RayMarking";
 import { wsqToPNG } from "@li0ard/wsq";
+import { deserializeExpertMetadataFromXml } from "@/lib/ansi-nist-itl/MinutiaeXmlSerializer";
 import { loadImage } from "./loadImage";
 import { createMinutiaMarking } from "./ansiNistHelper";
 
@@ -165,6 +166,11 @@ export async function loadAnsiNist(filePath: string, viewport: Viewport) {
             importedMarkings
         );
     }
+
+    const importedExpertMetadata = deserializeExpertMetadataFromXml(xmlDoc);
+    MarkingsStore(canvasId).actions.expertMetadata.loadFromImport(
+        importedExpertMetadata
+    );
 }
 
 export async function loadAnsiNistWithDialog(viewport: Viewport) {

@@ -16,6 +16,20 @@ import { PointMarking } from "@/lib/markings/PointMarking";
 import { BoundingBoxMarking } from "@/lib/markings/BoundingBoxMarking";
 import { PointsMarkingClass } from "@/lib/markings/PointsMarkingClass";
 import { GlobalStateStore } from "@/lib/stores/GlobalState";
+import {
+    ExpertMetadata,
+    ExpertMetadataInput,
+    ExpertMetadataValidationResult,
+} from "@/lib/types/types";
+import {
+    appendVerificationEntry,
+    clearVerificationHistory,
+    createDefaultExpertMetadata,
+    createVerificationHistoryEntry,
+    removeVerificationEntry,
+    sanitizeExpertMetadataInput,
+    validateExpertMetadata,
+} from "@/lib/expert-metadata/expertMetadataService";
 import { ActionProduceCallback } from "../immer.helpers";
 import {
     _createMarkingsStore as createStore,
@@ -110,6 +124,30 @@ class StoreClass {
                 draft.selectedMarkingLabel,
                 draft
             );
+        });
+    }
+
+    private setExpertMetadataAndUpdateHash(
+        callback: ActionProduceCallback<State["expertMetadata"], State>
+    ) {
+        this.state.set(draft => {
+            draft.expertMetadata = callback(draft.expertMetadata, draft);
+            draft.markingsHash = crypto.randomUUID();
+        });
+
+        const leftHash = Store(CANVAS_ID.LEFT).state.markingsHash;
+        const rightHash = Store(CANVAS_ID.RIGHT).state.markingsHash;
+        GlobalStateStore.actions.unsavedChanges.checkForUnsavedChanges(
+            leftHash,
+            rightHash
+        );
+    }
+
+    private setExpertMetadataWithoutChangeDetection(
+        callback: ActionProduceCallback<State["expertMetadata"], State>
+    ) {
+        this.state.set(draft => {
+            draft.expertMetadata = callback(draft.expertMetadata, draft);
         });
     }
 
@@ -449,6 +487,79 @@ class StoreClass {
         selectedMarkingLabel: {
             setSelectedMarkingLabel: (label: MarkingClass["label"] | null) =>
                 this.setSelectedMarkingLabel(() => label),
+        },
+        expertMetadata: {
+            validate: (
+                input: ExpertMetadataInput
+            ): ExpertMetadataValidationResult => validateExpertMetadata(input),
+            update: (
+                input: ExpertMetadataInput
+            ): ExpertMetadataValidationResult => {
+                const validation = validateExpertMetadata(input);
+                if (!validation.isValid) {
+                    return validation;
+                }
+
+                const sanitized = sanitizeExpertMetadataInput(input);
+                this.setExpertMetadataAndUpdateHash(current => ({
+                    ...current,
+                    ...sanitized,
+                }));
+
+                return validation;
+            },
+            recordVerification: (
+                input?: ExpertMetadataInput
+            ): ExpertMetadataValidationResult => {
+                const targetInput: ExpertMetadataInput =
+                    input ?? this.state.expertMetadata;
+                const validation = validateExpertMetadata(targetInput);
+                if (!validation.isValid) {
+                    return validation;
+                }
+
+                const sanitized = sanitizeExpertMetadataInput(targetInput);
+                const entry = createVerificationHistoryEntry(sanitized);
+
+                this.setExpertMetadataAndUpdateHash(current =>
+                    appendVerificationEntry(
+                        {
+                            ...current,
+                            ...sanitized,
+                        },
+                        entry
+                    )
+                );
+
+                return validation;
+            },
+            removeVerificationEntry: (entryId: string) => {
+                this.setExpertMetadataAndUpdateHash(current =>
+                    removeVerificationEntry(current, entryId)
+                );
+            },
+            clearVerificationHistory: () => {
+                this.setExpertMetadataAndUpdateHash(current =>
+                    clearVerificationHistory(current)
+                );
+            },
+            reset: () => {
+                this.setExpertMetadataAndUpdateHash(() =>
+                    createDefaultExpertMetadata()
+                );
+            },
+            loadFromImport: (metadata: ExpertMetadata | null) => {
+                this.setExpertMetadataWithoutChangeDetection(() =>
+                    metadata
+                        ? {
+                              ...metadata,
+                              verificationHistory: [
+                                  ...metadata.verificationHistory,
+                              ],
+                          }
+                        : createDefaultExpertMetadata()
+                );
+            },
         },
     };
 }

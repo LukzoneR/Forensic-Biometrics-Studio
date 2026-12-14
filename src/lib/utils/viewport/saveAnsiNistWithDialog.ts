@@ -9,6 +9,7 @@ import { Sprite } from "pixi.js";
 import { RayMarking } from "@/lib/markings/RayMarking";
 import { MARKING_CLASS } from "@/lib/markings/MARKING_CLASS";
 import { MarkingTypesStore } from "@/lib/stores/MarkingTypes/MarkingTypes";
+import { serializeExpertMetadataXml } from "@/lib/ansi-nist-itl/MinutiaeXmlSerializer";
 import {
     TYPE_ID_BIFURCATION,
     TYPE_ID_RIDGE_ENDING,
@@ -47,7 +48,7 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         | undefined;
     const base64Image = sprite ? getBase64FromSprite(sprite) : "";
 
-    const { markings } = MarkingsStore(canvasId).state;
+    const { markings, expertMetadata } = MarkingsStore(canvasId).state;
 
     // We filter for minutiae (RayMarkings) since Type-9 is primarily minutiae
     const minutiae = markings.filter(
@@ -117,6 +118,7 @@ export async function saveAnsiNist(filePath: string, viewport: Viewport) {
         <biom:FrictionRidgeDetail>
             ${minutiaeXml}
         </biom:FrictionRidgeDetail>
+${serializeExpertMetadataXml(expertMetadata)}
     </itl:PackageMinutiaeRecord>
 
     ${
