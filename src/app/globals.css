@@ -31,6 +31,8 @@
         --separator: 0 0% 9.4%;
         --glass-bg: 124 50% 95% / 0.7;
         --glass-border: 124 31.17% 37.73% / 0.3;
+        --row-selected-bg: var(--border);
+        --row-selected-fg: var(--white);
     }
 
     .dark {
@@ -57,6 +59,8 @@
         --separator: 0 0% 100%;
         --glass-bg: 124 26.65% 4.48% / 0.5;
         --glass-border: 124 14.72% 34.42% / 0.3;
+        --row-selected-bg: var(--primary);
+        --row-selected-fg: var(--primary-foreground);
     }
 
     .dark_gray {
@@ -92,6 +96,8 @@
         --separator: var(--gray-dark-60);
         --glass-bg: var(--gray-dark-20);
         --glass-border: var(--gray-dark-95);
+        --row-selected-bg: var(--gray-dark-60);
+        --row-selected-fg: var(--gray-dark-15);
     }
 
     .light_blue {
@@ -119,6 +125,8 @@
         --separator: var(--blue-dark-15);
         --glass-bg: var(--gray-light-60) / 0.6;
         --glass-border: var(--blue-dark-15) / 0.3;
+        --row-selected-bg: var(--blue-dark-35);
+        --row-selected-fg: var(--white);
 
         --radius: 0.5rem;
     }
@@ -147,6 +155,8 @@
         --separator: var(--gray-dark-60);
         --glass-bg: var(--blue-dark-26);
         --glass-border: var(--blue-light-85);
+        --row-selected-bg: var(--blue-light-70);
+        --row-selected-fg: var(--blue-dark-15);
     }
 }
 
@@ -266,5 +276,25 @@
 
     *::-webkit-scrollbar-thumb:hover {
         background-color: hsl(var(--muted-foreground));
+    }
+}
+
+@layer utilities {
+    tr[data-state="selected"] {
+        background-color: hsl(var(--row-selected-bg)) !important;
+        color: hsl(var(--row-selected-fg)) !important;
+    }
+
+    tr[data-state="selected"]:hover {
+        background-color: hsl(var(--row-selected-bg)) !important;
+    }
+
+    tr[data-state="selected"] > td,
+    tr[data-state="selected"] > th {
+        color: hsl(var(--row-selected-fg)) !important;
+    }
+
+    tr[data-state="selected"] > td.sticky {
+        background-color: hsl(var(--row-selected-bg)) !important;
     }
 }

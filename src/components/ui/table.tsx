@@ -59,7 +59,7 @@ const TableRow = React.forwardRef<
     <tr
         ref={ref}
         className={cn(
-            "border-b transition-colors data-[state=selected]:bg-muted",
+            "border-b transition-colors data-[state=selected]:bg-[hsl(var(--row-selected-bg))] data-[state=selected]:text-[hsl(var(--row-selected-fg))]",
             className
         )}
         {...props}
