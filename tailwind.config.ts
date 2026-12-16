@@ -52,6 +52,10 @@ const config = {
                     DEFAULT: "hsl(var(--card))",
                     foreground: "hsl(var(--card-foreground))",
                 },
+                "row-selected": {
+                    DEFAULT: "hsl(var(--row-selected-bg))",
+                    foreground: "hsl(var(--row-selected-fg))",
+                },
             },
             borderRadius: {
                 lg: "var(--radius)",
