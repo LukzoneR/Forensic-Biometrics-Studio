@@ -103,6 +103,7 @@
         "zustand": "4.5.2"
     },
     "devDependencies": {
+        "@babel/plugin-transform-modules-commonjs": "^8.1.5",
         "@commitlint/cli": "19.2.1",
         "@commitlint/config-conventional": "19.1.0",
         "@eslint/js": "^9.13.0",
