@@ -46,21 +46,39 @@ export function InformationTabs() {
         <Tabs
             ref={ref}
             defaultValue={initialTab}
-            className="w-full flex flex-col items-center flex-grow p-1.5"
+            className="w-full h-full flex flex-col items-center flex-grow p-1.5 overflow-hidden min-w-0"
         >
-            <TabsList className="w-fit flex space-x-1">
-                <TabsTrigger value={TABS.MARKINGS}>{t("Markings")}</TabsTrigger>
+            <TabsList className="w-fit max-w-full flex flex-wrap justify-center gap-1 h-auto p-1 shrink-0">
+                <TabsTrigger
+                    value={TABS.MARKINGS}
+                    className="px-2.5 sm:px-3 py-1 text-xs shrink-0"
+                >
+                    {t("Markings")}
+                </TabsTrigger>
 
-                <TabsTrigger value={TABS.EXPERT}>{t("Expert")}</TabsTrigger>
+                <TabsTrigger
+                    value={TABS.EXPERT}
+                    className="px-2.5 sm:px-3 py-1 text-xs shrink-0"
+                >
+                    {t("Expert")}
+                </TabsTrigger>
 
                 {isSignatureMode && (
-                    <TabsTrigger value={TABS.PARAMETERS}>
+                    <TabsTrigger
+                        value={TABS.PARAMETERS}
+                        className="px-2.5 sm:px-3 py-1 text-xs shrink-0"
+                    >
                         {t("Parameters")}
                     </TabsTrigger>
                 )}
 
                 {IS_DEV_ENVIRONMENT && (
-                    <TabsTrigger value={TABS.DEBUG}>{t("Debug")}</TabsTrigger>
+                    <TabsTrigger
+                        value={TABS.DEBUG}
+                        className="px-2.5 sm:px-3 py-1 text-xs shrink-0"
+                    >
+                        {t("Debug")}
+                    </TabsTrigger>
                 )}
             </TabsList>
             <TabsContent
@@ -72,7 +90,7 @@ export function InformationTabs() {
 
             <TabsContent
                 value={TABS.EXPERT}
-                className="w-full flex-1 min-h-0 overflow-auto"
+                className="w-full flex-1 min-h-0 overflow-hidden flex flex-col"
             >
                 <ExpertMetadataPanel />
             </TabsContent>

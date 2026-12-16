@@ -182,6 +182,8 @@ export type i18nKeywords = Recordify<
     | "Clear history"
     | "Unsaved draft"
     | "Saved"
+    | "Form"
+    | "History"
     | "Expert ID is required"
     | "Expert ID is too long"
     | "Analysis date is required"

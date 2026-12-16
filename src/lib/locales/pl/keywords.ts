@@ -179,6 +179,8 @@ const d: Dictionary = {
     "Clear history": "Wyczyść historię",
     "Unsaved draft": "Niezapisane zmiany",
     Saved: "Zapisano",
+    Form: "Formularz",
+    History: "Historia",
     "Expert ID is required": "Identyfikator eksperta jest wymagany",
     "Expert ID is too long": "Identyfikator eksperta jest zbyt długi",
     "Analysis date is required": "Data analizy jest wymagana",

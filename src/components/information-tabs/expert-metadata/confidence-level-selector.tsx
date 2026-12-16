@@ -50,12 +50,12 @@ export function ConfidenceLevelSelector({
     };
 
     return (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 w-full min-w-0">
             <div
                 role="radiogroup"
                 aria-labelledby={labelId}
                 className={cn(
-                    "grid grid-cols-5 gap-1 rounded-md",
+                    "grid grid-cols-5 gap-1 rounded-md w-full min-w-0",
                     hasError && "ring-1 ring-destructive p-0.5"
                 )}
             >
@@ -73,7 +73,7 @@ export function ConfidenceLevelSelector({
                             title={`${level} — ${levelLabel}`}
                             onClick={() => onChange(level)}
                             className={cn(
-                                "h-8 rounded-md border text-xs transition-colors",
+                                "h-8 rounded-md border text-xs transition-colors min-w-0 w-full flex items-center justify-center",
                                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 isSelected
                                     ? "bg-foreground text-background border-foreground font-semibold shadow-sm"
@@ -85,7 +85,7 @@ export function ConfidenceLevelSelector({
                     );
                 })}
             </div>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground truncate">
                 {value}/5 &mdash; {getLevelLabel(value)}
             </span>
         </div>

@@ -180,6 +180,8 @@ const d: Dictionary = {
     "Clear history": "Clear history",
     "Unsaved draft": "Unsaved changes",
     Saved: "Saved",
+    Form: "Form",
+    History: "History",
     "Expert ID is required": "Expert identifier is required",
     "Expert ID is too long": "Expert identifier is too long",
     "Analysis date is required": "Analysis date is required",
