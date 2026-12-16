@@ -109,18 +109,18 @@ export function ExpertMetadataPanel() {
     return (
         <div
             data-testid={`expert-metadata-panel-${id}`}
-            className="w-full h-full overflow-y-auto p-2.5 text-foreground"
+            className="w-full h-full overflow-y-auto overflow-x-hidden p-2 text-foreground"
         >
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-2.5">
                 <form
                     onSubmit={handleSubmit}
                     noValidate
-                    className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card text-card-foreground p-3 shadow-sm"
+                    className="min-w-0 flex flex-col gap-3 rounded-lg border border-border/60 bg-card text-card-foreground p-3 shadow-sm"
                 >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
                             <UserCheck className="h-4 w-4 text-primary shrink-0" />
-                            <h3 className="text-xs font-semibold tracking-wide uppercase truncate">
+                            <h3 className="text-xs font-semibold tracking-wide uppercase break-words">
                                 {t("Expert metadata")}
                             </h3>
                         </div>
@@ -138,8 +138,8 @@ export function ExpertMetadataPanel() {
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div className="flex flex-col gap-1">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,170px),1fr))] gap-2.5">
+                        <div className="min-w-0 flex flex-col gap-1">
                             <Label
                                 htmlFor={expertIdFieldId}
                                 className="text-xs text-muted-foreground"
@@ -161,7 +161,7 @@ export function ExpertMetadataPanel() {
                                     })
                                 }
                                 className={cn(
-                                    "h-8 bg-background text-foreground",
+                                    "h-8 min-w-0 bg-background text-foreground",
                                     validationErrors.expertId &&
                                         INVALID_FIELD_CLASS
                                 )}
@@ -180,7 +180,7 @@ export function ExpertMetadataPanel() {
                             )}
                         </div>
 
-                        <div className="flex flex-col gap-1">
+                        <div className="min-w-0 flex flex-col gap-1">
                             <Label
                                 htmlFor={analysisDateFieldId}
                                 className="text-xs text-muted-foreground"
@@ -201,7 +201,7 @@ export function ExpertMetadataPanel() {
                                     })
                                 }
                                 className={cn(
-                                    "h-8 bg-background text-foreground dark:[color-scheme:dark]",
+                                    "h-8 min-w-0 bg-background text-foreground dark:[color-scheme:dark]",
                                     validationErrors.analysisDate &&
                                         INVALID_FIELD_CLASS
                                 )}
@@ -221,8 +221,8 @@ export function ExpertMetadataPanel() {
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex flex-col gap-1.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                             <span
                                 id={confidenceLabelId}
                                 className="text-xs font-medium text-muted-foreground"
@@ -240,7 +240,7 @@ export function ExpertMetadataPanel() {
                         <div
                             role="group"
                             aria-labelledby={confidenceLabelId}
-                            className="grid grid-cols-5 gap-1.5"
+                            className="grid grid-cols-5 gap-1"
                         >
                             {CONFIDENCE_LEVELS.map(level => {
                                 const isSelected =
@@ -263,7 +263,7 @@ export function ExpertMetadataPanel() {
                                             })
                                         }
                                         className={cn(
-                                            "h-7 px-0 text-xs font-semibold",
+                                            "h-7 min-w-0 px-0 text-xs font-semibold",
                                             !isSelected &&
                                                 "bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
                                         )}
@@ -287,8 +287,8 @@ export function ExpertMetadataPanel() {
                         )}
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex flex-col gap-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                             <Label
                                 htmlFor={noteFieldId}
                                 className="text-xs text-muted-foreground"
@@ -312,7 +312,7 @@ export function ExpertMetadataPanel() {
                                 })
                             }
                             className={cn(
-                                "min-h-[56px] resize-y bg-background text-foreground text-xs",
+                                "min-h-[56px] min-w-0 resize-y bg-background text-foreground text-xs",
                                 validationErrors.note && INVALID_FIELD_CLASS
                             )}
                         />
@@ -330,36 +330,36 @@ export function ExpertMetadataPanel() {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-0.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 pt-0.5">
                         <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             onClick={() => actions.metadata.reset()}
-                            className="h-7 gap-1.5 text-xs"
+                            className="h-auto min-h-7 min-w-0 max-w-full py-1 px-2.5 gap-1.5 text-xs whitespace-normal text-center"
                         >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            {t("Clear")}
+                            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                            <span>{t("Clear")}</span>
                         </Button>
                         <Button
                             type="submit"
                             size="sm"
-                            className="h-7 gap-1.5 text-xs"
+                            className="h-auto min-h-7 min-w-0 max-w-full py-1 px-2.5 gap-1.5 text-xs whitespace-normal text-center"
                         >
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            {t("Record verification")}
+                            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                            <span>{t("Record verification")}</span>
                         </Button>
                     </div>
                 </form>
 
-                <div className="flex flex-col gap-2.5 rounded-lg border border-border/60 bg-card text-card-foreground p-3 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex flex-col gap-2.5 rounded-lg border border-border/60 bg-card text-card-foreground p-3 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
                             <History className="h-4 w-4 text-primary shrink-0" />
-                            <h3 className="text-xs font-semibold tracking-wide uppercase truncate">
+                            <h3 className="text-xs font-semibold tracking-wide uppercase break-words">
                                 {t("Verification history")}
                             </h3>
-                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground tabular-nums">
+                            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground tabular-nums shrink-0">
                                 {metadata.verificationHistory.length}
                             </span>
                         </div>
@@ -369,7 +369,7 @@ export function ExpertMetadataPanel() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => actions.metadata.clearHistory()}
-                                className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                                className="h-auto min-h-7 py-1 px-2 text-xs text-muted-foreground hover:text-destructive whitespace-normal"
                             >
                                 {t("Clear history")}
                             </Button>
