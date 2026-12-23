@@ -51,9 +51,12 @@ const TableHeadComponent = forwardRef<
 ));
 TableHeadComponent.displayName = "TableHeadComponent";
 
+type TableRowComponentProps = HTMLAttributes<HTMLTableRowElement> & {
+    "data-index": number;
+};
+
 const TableRowComponent = <TData,>(rows: Row<TData>[], canvasId: CANVAS_ID) => {
-    return function useTableRow(props: HTMLAttributes<HTMLTableRowElement>) {
-        // @ts-expect-error data-index is a valid attribute
+    return function useTableRow(props: TableRowComponentProps) {
         const index = props["data-index"];
         const row = rows[index];
         const ref = useRef(null);

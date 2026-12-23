@@ -359,11 +359,7 @@ export function CanvasHeader({ className, ...props }: CanvasHeaderProps) {
                                 x => x instanceof Sprite
                             ) as Sprite | undefined;
 
-                            let imagePath: string | undefined;
-                            if (sprite) {
-                                // @ts-expect-error custom property
-                                imagePath = sprite.path;
-                            }
+                            const imagePath = sprite?.path;
 
                             await invoke("open_edit_window", {
                                 imagePath: imagePath || null,

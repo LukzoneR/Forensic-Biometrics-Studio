@@ -1,5 +1,5 @@
 import { Viewport } from "pixi-viewport";
-import { Sprite } from "pixi.js";
+import { Sprite, utils } from "pixi.js";
 import { Point } from "@/lib/markings/Point";
 
 export type FitEvent = {
@@ -8,17 +8,25 @@ export type FitEvent = {
     original?: Point;
 };
 
+type FitMovedEvents = {
+    moved: [FitEvent];
+};
+
 export const emitFitEvents = (
     viewport: Viewport | null,
     type: FitEvent["type"]
 ) => {
-    viewport?.emit("moved", {
-        // @ts-expect-error - fitWorld is not in the type
+    if (!viewport) return;
+
+    const fitEvent: FitEvent = {
         type,
         viewport,
-    });
+    };
 
-    viewport?.emit("zoomed", {
+    const emitter = viewport as unknown as utils.EventEmitter<FitMovedEvents>;
+    emitter.emit("moved", fitEvent);
+
+    viewport.emit("zoomed", {
         type: "wheel",
         viewport,
     });

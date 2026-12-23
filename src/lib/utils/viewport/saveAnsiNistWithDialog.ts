@@ -5,7 +5,7 @@ import { save as saveFileSelectionDialog } from "@tauri-apps/plugin-dialog";
 import { t } from "i18next";
 import { Viewport } from "pixi-viewport";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { Sprite } from "pixi.js";
+import { BaseImageResource, Sprite } from "pixi.js";
 import { RayMarking } from "@/lib/markings/RayMarking";
 import { MARKING_CLASS } from "@/lib/markings/MARKING_CLASS";
 import { MarkingTypesStore } from "@/lib/stores/MarkingTypes/MarkingTypes";
@@ -24,10 +24,17 @@ function getBase64FromSprite(sprite: Sprite): string | null {
         const ctx = canvas.getContext("2d");
         if (!ctx) return null;
 
-        // @ts-expect-error resource source might be an ImageBitmap or HTMLImageElement
-        const { source } = sprite.texture.baseTexture.resource;
-        if (source) {
-            ctx.drawImage(source, 0, 0);
+        const { resource } = sprite.texture.baseTexture;
+        if (resource instanceof BaseImageResource && resource.source) {
+            ctx.drawImage(
+                resource.source as
+                    | HTMLImageElement
+                    | HTMLVideoElement
+                    | HTMLCanvasElement
+                    | ImageBitmap,
+                0,
+                0
+            );
             return canvas.toDataURL("image/png").split(",")[1] ?? null;
         }
         return null;
