@@ -6,13 +6,12 @@ type Last<T extends readonly any[]> = T extends readonly [...infer _, infer L]
 
 export function computeCombined<
     const T extends readonly ((...args: any[]) => any)[],
->(fns: T): ReturnType<Last<T>> {
+>(fns: T): ReturnType<Last<T>> | undefined {
     let args: any[] | undefined = [];
 
     // eslint-disable-next-line no-restricted-syntax
     for (const func of fns) {
         if (args === undefined) {
-            // @ts-expect-error it's fine
             return undefined;
         }
 
